@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админка школы</title>
+<style>
+  :root {
+    --bg: #0e1116; --panel: #161b22; --line: #232a33;
+    --text: #e6edf3; --muted: #8b949e; --accent: #4c8dff; --ok: #3fb950; --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 18px 60px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  h2 { font-size: 16px; margin: 0 0 14px; }
+  label { display: block; color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  input[type=text], input[type=password], input[type=number] {
+    width: 100%; background: #0e1116; border: 1px solid var(--line); border-radius: 8px;
+    color: var(--text); padding: 10px 12px; font-size: 14px;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .row > div { flex: 1; min-width: 180px; }
+  button {
+    background: var(--accent); color: #08101f; border: 0; border-radius: 8px;
+    padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 400; }
+  button.danger { background: transparent; color: var(--bad); border: 1px solid var(--line); font-weight: 400; padding: 5px 10px; font-size: 13px; }
+  button:hover { filter: brightness(1.1); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat { background: #0e1116; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  li:last-child { border-bottom: 0; }
+  li .name { flex: 1; word-break: break-all; }
+  .status { font-size: 12px; color: var(--ok); }
+  .status.error { color: var(--bad); }
+  .msg { min-height: 20px; font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .msg.bad { color: var(--bad); }
+  .top { color: var(--muted); font-size: 13px; }
+  .top li { display: list-item; border: 0; padding: 3px 0; }
+  .filepick { display: flex; align-items: center; gap: 10px; }
+  .filebtn {
+    display: inline-block; background: #0e1116; border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 14px; font-size: 14px; cursor: pointer; margin: 0;
+    color: var(--text);
+  }
+  .filebtn:hover { border-color: var(--accent); }
+  #fname { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 620px) {
+    .stats { grid-template-columns: 1fr; }
+    .row { flex-direction: column; align-items: stretch; }
+    .row button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Админка школы</h1>
+  <p class="sub">Документы, загрузка материалов и статистика вопросов</p>
+
+  <div class="panel">
+    <h2>Подключение</h2>
+    <div class="row">
+      <div>
+        <label for="token">Токен администратора</label>
+        <input id="token" type="password" autocomplete="off" placeholder="из SCHOOLBOT_ADMIN_TOKEN">
+      </div>
+      <div>
+        <label for="school">ID школы</label>
+        <input id="school" type="number" min="1" value="1">
+      </div>
+      <button id="connect">Подключиться</button>
+    </div>
+    <div id="connect-msg" class="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Материалы</h2>
+    <div class="row">
+      <div>
+        <label for="file">Файл, txt / md / pdf</label>
+        <div class="filepick">
+          <label class="filebtn" for="file">Выбрать файл</label>
+          <span id="fname">файл не выбран</span>
+        </div>
+        <input id="file" type="file" accept=".txt,.md,.pdf" hidden>
+      </div>
+      <button id="upload">Загрузить</button>
+    </div>
+    <div id="upload-msg" class="msg"></div>
+    <ul id="docs"></ul>
+  </div>
+
+  <div class="panel">
+    <h2>Статистика за 7 дней</h2>
+    <div class="stats">
+      <div class="stat"><b id="st-total">0</b><span>вопросов</span></div>
+      <div class="stat"><b id="st-resolved">0</b><span>закрыл бот</span></div>
+      <div class="stat"><b id="st-share">0%</b><span>доля бота</span></div>
+    </div>
+    <div class="top">Чаще всего остаются без ответа:</div>
+    <ul id="top" class="top"></ul>
+    <div id="stats-msg" class="msg"></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = {
+  token: localStorage.getItem("sb_token") || "",
+  school: localStorage.getItem("sb_school") || "1",
+};
+
+function setMsg(id, text, bad) {
+  const el = $(id);
+  el.textContent = text;
+  el.className = "msg" + (bad ? " bad" : "");
+}
+
+async function api(path, options = {}) {
+  const headers = Object.assign({}, options.headers || {}, {
+    Authorization: "Bearer " + state.token,
+  });
+  const res = await fetch(path, Object.assign({}, options, { headers }));
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(res.status === 401 ? "неверный токен" : res.status + " " + body);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+function docRow(doc) {
+  const li = document.createElement("li");
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = doc.filename;
+  const status = document.createElement("span");
+  status.className = "status" + (doc.status === "error" ? " error" : "");
+  status.textContent = doc.status;
+  const del = document.createElement("button");
+  del.className = "danger";
+  del.textContent = "удалить";
+  del.onclick = async () => {
+    if (!confirm("Удалить " + doc.filename + "?")) return;
+    try {
+      await api(`/schools/${state.school}/documents/${doc.id}`, { method: "DELETE" });
+      await refresh();
+    } catch (e) {
+      setMsg("upload-msg", e.message, true);
+    }
+  };
+  li.append(name, status, del);
+  return li;
+}
+
+async function loadDocs() {
+  const docs = await api(`/schools/${state.school}/documents`);
+  const list = $("docs");
+  list.replaceChildren();
+  if (!docs.length) {
+    const li = document.createElement("li");
+    li.textContent = "Пока пусто, загрузите первый файл";
+    li.style.color = "#8b949e";
+    list.append(li);
+    return;
+  }
+  docs.forEach((doc) => list.append(docRow(doc)));
+}
+
+async function loadStats() {
+  const s = await api(`/schools/${state.school}/stats?days=7`);
+  $("st-total").textContent = s.questions;
+  $("st-resolved").textContent = s.resolved_by_bot;
+  const share = s.questions ? Math.round((s.resolved_by_bot / s.questions) * 100) : 0;
+  $("st-share").textContent = share + "%";
+  const top = $("top");
+  top.replaceChildren();
+  if (!s.top_unanswered.length) {
+    const li = document.createElement("li");
+    li.textContent = "Нет вопросов без ответа";
+    top.append(li);
+    return;
+  }
+  s.top_unanswered.forEach((q) => {
+    const li = document.createElement("li");
+    li.textContent = q;
+    top.append(li);
+  });
+}
+
+async function refresh() {
+  try {
+    await loadDocs();
+    await loadStats();
+    setMsg("connect-msg", "подключено, школа " + state.school);
+  } catch (e) {
+    setMsg("connect-msg", e.message, true);
+  }
+}
+
+$("token").value = state.token;
+$("school").value = state.school;
+
+$("connect").onclick = () => {
+  state.token = $("token").value.trim();
+  state.school = $("school").value.trim() || "1";
+  localStorage.setItem("sb_token", state.token);
+  localStorage.setItem("sb_school", state.school);
+  refresh();
+};
+
+$("file").onchange = () => {
+  $("fname").textContent = $("file").files[0]?.name || "файл не выбран";
+};
+
+$("upload").onclick = async () => {
+  const file = $("file").files[0];
+  if (!file) {
+    setMsg("upload-msg", "выберите файл", true);
+    return;
+  }
+  const form = new FormData();
+  form.append("file", file);
+  setMsg("upload-msg", "загружаю...");
+  try {
+    const result = await api(`/schools/${state.school}/documents`, { method: "POST", body: form });
+    setMsg("upload-msg", "готово, документ " + result.document_id);
+    $("file").value = "";
+    await refresh();
+  } catch (e) {
+    setMsg("upload-msg", e.message, true);
+  }
+};
+
+if (state.token) refresh();
+</script>
+</body>
+</html>

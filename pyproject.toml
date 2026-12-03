@@ -1,0 +1,22 @@
+[project]
+name = "schoolbot"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "aiogram>=3",
+    "sqlalchemy>=2",
+    "numpy",
+    
+    "pypdf",
+    "httpx",
+    "cryptography",
+    "python-multipart",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
